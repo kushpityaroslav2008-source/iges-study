@@ -4,3 +4,4 @@ __pycache__/
 result*.json
 .env
 
+*.sqlite3*

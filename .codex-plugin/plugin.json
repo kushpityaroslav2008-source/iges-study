@@ -1,19 +1,19 @@
 {
   "name": "iges-study",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Поиск по учебным материалам и подготовка к сессии по семи предметам.",
   "skills": "./skills/",
   "repository": "https://github.com/kushpityaroslav2008-source/iges-study",
   "interface": {
     "displayName": "ИГЭС • Учёба",
-    "shortDescription": "Лекции, задачи и подготовка к зачётам",
+    "shortDescription": "OCR, варианты, журнал заданий и 7 предметов",
     "logo": "./assets/book.png",
     "composerIcon": "./assets/book.png",
     "brandColor": "#143E64",
     "defaultPrompt": [
       "Найди задачи по механике",
       "Проведи мини-зачёт по истории России",
-      "Покажи доступные предметы"
+      "Покажи домашние задания на неделю"
     ]
   }
 }
