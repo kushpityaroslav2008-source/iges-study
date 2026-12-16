@@ -12,9 +12,10 @@
     "id": 1,
     "subject": "Высшая математика",
     "category": "Задачники",
-    "title": "Аналитическая геометрия. Извлечение из 64 документов",
-    "file": "001.txt",
-    "format": "Извлечённый текст"
+    "title": "Аналитическая геометрия. Сборник из 64 документов",
+    "file": "001.pdf",
+    "format": "PDF",
+    "fallback": "001.txt"
   },
   {
     "id": 2,
@@ -30,87 +31,99 @@
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекции 1 2 Линейная алгебра и векторная алгебра",
-    "file": "003.txt",
-    "format": "Извлечённый текст"
+    "file": "003.pdf",
+    "format": "PDF",
+    "fallback": "003.txt"
   },
   {
     "id": 4,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция 15. Исследование функций",
-    "file": "004.txt",
-    "format": "Извлечённый текст"
+    "file": "004.pdf",
+    "format": "PDF",
+    "fallback": "004.txt"
   },
   {
     "id": 5,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция 3-4. Векторная алгебра",
-    "file": "005.txt",
-    "format": "Извлечённый текст"
+    "file": "005.pdf",
+    "format": "PDF",
+    "fallback": "005.txt"
   },
   {
     "id": 6,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция 11 12 Математический анализ Непрерывность функций",
-    "file": "006.txt",
-    "format": "Извлечённый текст"
+    "file": "006.pdf",
+    "format": "PDF",
+    "fallback": "006.txt"
   },
   {
     "id": 7,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция 13 14 Дифференцируемость функций",
-    "file": "007.txt",
-    "format": "Извлечённый текст"
+    "file": "007.pdf",
+    "format": "PDF",
+    "fallback": "007.txt"
   },
   {
     "id": 8,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция 5 6 Аналитическая геометрия на плоскости",
-    "file": "008.txt",
-    "format": "Извлечённый текст"
+    "file": "008.pdf",
+    "format": "PDF",
+    "fallback": "008.txt"
   },
   {
     "id": 9,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция 7 8 Аналитическая геометрия в пространстве",
-    "file": "009.txt",
-    "format": "Извлечённый текст"
+    "file": "009.pdf",
+    "format": "PDF",
+    "fallback": "009.txt"
   },
   {
     "id": 10,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция 9 10 Математический анализ Предел функции",
-    "file": "010.txt",
-    "format": "Извлечённый текст"
+    "file": "010.pdf",
+    "format": "PDF",
+    "fallback": "010.txt"
   },
   {
     "id": 11,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция Дифференциал Функции нескольких переменных",
-    "file": "011.txt",
-    "format": "Извлечённый текст"
+    "file": "011.pdf",
+    "format": "PDF",
+    "fallback": "011.txt"
   },
   {
     "id": 12,
     "subject": "Высшая математика",
     "category": "Лекции",
     "title": "Лекция Дифференциал Функции нескольких переменных",
-    "file": "012.txt",
-    "format": "Извлечённый текст"
+    "file": "012.pdf",
+    "format": "PDF",
+    "fallback": "012.txt"
   },
   {
     "id": 13,
     "subject": "Высшая математика",
     "category": "Подготовка к экзамену",
     "title": "ЭКЗАМЕН. ВОПРОСЫ  1 СЕМЕСТР",
-    "file": "013.txt"
+    "file": "013.pdf",
+    "fallback": "013.txt",
+    "format": "PDF"
   },
   {
     "id": 14,
@@ -160,70 +173,81 @@
     "subject": "Иностранный язык",
     "category": "Учебники и пособия",
     "title": "грамматика строительство",
-    "file": "020.txt",
-    "format": "Извлечённый текст"
+    "file": "020.pdf",
+    "format": "PDF",
+    "fallback": "020.txt"
   },
   {
     "id": 21,
     "subject": "Иностранный язык",
     "category": "Учебники и пособия",
     "title": "Английский язык для строительства",
-    "file": "021.txt",
-    "format": "OCR"
+    "file": "021.pdf",
+    "format": "PDF",
+    "index": "021.txt"
   },
   {
     "id": 22,
     "subject": "Иностранный язык",
     "category": "Учебный план и баллы",
     "title": "ИН.яз. бак. БРС",
-    "file": "022.txt"
+    "file": "022.pdf",
+    "fallback": "022.txt",
+    "format": "PDF"
   },
   {
     "id": 23,
     "subject": "История России",
     "category": "Подготовка к зачёту",
     "title": "Вопросы к зачёту по истории",
-    "file": "023.txt"
+    "file": "023.pdf",
+    "fallback": "023.txt",
+    "format": "PDF"
   },
   {
     "id": 24,
     "subject": "История России",
     "category": "Практики",
     "title": "Практикум История России",
-    "file": "024.txt",
-    "format": "Извлечённый текст"
+    "file": "024.pdf",
+    "format": "PDF",
+    "fallback": "024.txt"
   },
   {
     "id": 25,
     "subject": "История России",
     "category": "Практики",
     "title": "Практическое занятие 1 по истории России",
-    "file": "025.txt",
-    "format": "Извлечённый текст"
+    "file": "025.pdf",
+    "format": "PDF",
+    "fallback": "025.txt"
   },
   {
     "id": 26,
     "subject": "История России",
     "category": "Практики",
     "title": "Практическое занятие 2 по Истории России",
-    "file": "026.txt",
-    "format": "Извлечённый текст"
+    "file": "026.pdf",
+    "format": "PDF",
+    "fallback": "026.txt"
   },
   {
     "id": 27,
     "subject": "История России",
     "category": "Практики",
     "title": "Практическое занятие 3 по Истории России",
-    "file": "027.txt",
-    "format": "Извлечённый текст"
+    "file": "027.pdf",
+    "format": "PDF",
+    "fallback": "027.txt"
   },
   {
     "id": 28,
     "subject": "История России",
     "category": "Практики",
     "title": "Практическое занятие 4 по истории России",
-    "file": "028.txt",
-    "format": "Извлечённый текст"
+    "file": "028.pdf",
+    "format": "PDF",
+    "fallback": "028.txt"
   },
   {
     "id": 29,
@@ -251,150 +275,171 @@
     "subject": "История России",
     "category": "Учебники и пособия",
     "title": "учебное пособие 2 часть ИР",
-    "file": "032.txt",
-    "format": "Извлечённый текст"
+    "file": "032.pdf",
+    "format": "PDF",
+    "fallback": "032.txt"
   },
   {
     "id": 33,
     "subject": "История России",
     "category": "Учебники и пособия",
     "title": "Учебное пособие 1 часть История России",
-    "file": "033.txt",
-    "format": "Извлечённый текст"
+    "file": "033.pdf",
+    "format": "PDF",
+    "fallback": "033.txt"
   },
   {
     "id": 34,
     "subject": "История России",
     "category": "Учебный план и баллы",
     "title": "1 календ план История России актуал 1",
-    "file": "034.txt"
+    "file": "034.pdf",
+    "fallback": "034.txt",
+    "format": "PDF"
   },
   {
     "id": 35,
     "subject": "История России",
     "category": "Учебный план и баллы",
     "title": "Баллы по ИР",
-    "file": "035.txt",
-    "format": "Извлечённый текст"
+    "file": "035.pdf",
+    "format": "PDF",
+    "fallback": "035.txt"
   },
   {
     "id": 36,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 10 ОРГ",
-    "file": "036.txt",
-    "format": "Извлечённый текст"
+    "file": "036.pdf",
+    "format": "PDF",
+    "fallback": "036.txt"
   },
   {
     "id": 37,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 11 ОРГ",
-    "file": "037.txt",
-    "format": "Извлечённый текст"
+    "file": "037.pdf",
+    "format": "PDF",
+    "fallback": "037.txt"
   },
   {
     "id": 38,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 12 ОРГ",
-    "file": "038.txt",
-    "format": "Извлечённый текст"
+    "file": "038.pdf",
+    "format": "PDF",
+    "fallback": "038.txt"
   },
   {
     "id": 39,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 2 ОРГ",
-    "file": "039.txt",
-    "format": "Извлечённый текст"
+    "file": "039.pdf",
+    "format": "PDF",
+    "fallback": "039.txt"
   },
   {
     "id": 40,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 4 ОРГ",
-    "file": "040.txt",
-    "format": "Извлечённый текст"
+    "file": "040.pdf",
+    "format": "PDF",
+    "fallback": "040.txt"
   },
   {
     "id": 41,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 5 ОРГ",
-    "file": "041.txt",
-    "format": "Извлечённый текст"
+    "file": "041.pdf",
+    "format": "PDF",
+    "fallback": "041.txt"
   },
   {
     "id": 42,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 6 ОРГ",
-    "file": "042.txt",
-    "format": "Извлечённый текст"
+    "file": "042.pdf",
+    "format": "PDF",
+    "fallback": "042.txt"
   },
   {
     "id": 43,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 7 ОРГ",
-    "file": "043.txt",
-    "format": "Извлечённый текст"
+    "file": "043.pdf",
+    "format": "PDF",
+    "fallback": "043.txt"
   },
   {
     "id": 44,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 8 ОРГ",
-    "file": "044.txt",
-    "format": "Извлечённый текст"
+    "file": "044.pdf",
+    "format": "PDF",
+    "fallback": "044.txt"
   },
   {
     "id": 45,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "Лекция 9 ОРГ",
-    "file": "045.txt",
-    "format": "Извлечённый текст"
+    "file": "045.pdf",
+    "format": "PDF",
+    "fallback": "045.txt"
   },
   {
     "id": 46,
     "subject": "Основы российской государственности",
     "category": "Лекции",
     "title": "ОРГ Тема 06 Презентация лекция 6 ОРГ",
-    "file": "046.txt",
-    "format": "Извлечённый текст"
+    "file": "046.pdf",
+    "format": "PDF",
+    "fallback": "046.txt"
   },
   {
     "id": 47,
     "subject": "Основы российской государственности",
     "category": "Подготовка к зачёту",
     "title": "Вопросы к зачёту по ОРГ",
-    "file": "047.txt"
+    "file": "047.pdf",
+    "fallback": "047.txt",
+    "format": "PDF"
   },
   {
     "id": 48,
     "subject": "Основы российской государственности",
     "category": "Практики",
     "title": "3 ПЗ по ОРГ",
-    "file": "048.txt",
-    "format": "Извлечённый текст"
+    "file": "048.pdf",
+    "format": "PDF",
+    "fallback": "048.txt"
   },
   {
     "id": 49,
     "subject": "Основы российской государственности",
     "category": "Рабочие тетради",
     "title": "Раб. тетрадь.ОРГ1",
-    "file": "049.txt",
-    "format": "Извлечённый текст"
+    "file": "049.pdf",
+    "format": "PDF",
+    "fallback": "049.txt"
   },
   {
     "id": 50,
     "subject": "Основы российской государственности",
     "category": "Рабочие тетради",
     "title": "Раб. тетрадь.ОРГ2",
-    "file": "050.txt",
-    "format": "Извлечённый текст"
+    "file": "050.pdf",
+    "format": "PDF",
+    "fallback": "050.txt"
   },
   {
     "id": 51,
@@ -408,16 +453,18 @@
     "subject": "Основы российской государственности",
     "category": "Учебники и пособия",
     "title": "Учебник ОРГ МГСУ",
-    "file": "052.txt",
-    "format": "Извлечённый текст"
+    "file": "052.pdf",
+    "format": "PDF",
+    "fallback": "052.txt"
   },
   {
     "id": 53,
     "subject": "Физика",
     "category": "Домашние задания",
     "title": "3. ДЗ (1-3) по механике 2025-26 уч.год",
-    "file": "053.txt",
-    "format": "Извлечённый текст"
+    "file": "053.pdf",
+    "format": "PDF",
+    "fallback": "053.txt"
   },
   {
     "id": 54,
@@ -438,8 +485,9 @@
     "subject": "Физика",
     "category": "Домашние задания",
     "title": "Магнитостатика. Домашнее задание 2026",
-    "file": "056.txt",
-    "format": "Извлечённый текст"
+    "file": "056.pdf",
+    "format": "PDF",
+    "fallback": "056.txt"
   },
   {
     "id": 57,
@@ -467,8 +515,9 @@
     "subject": "Физика",
     "category": "Задачники",
     "title": "Сборник задач по общей физике. Механика",
-    "file": "060.txt",
-    "format": "Извлечённый текст"
+    "file": "060.pdf",
+    "format": "PDF",
+    "fallback": "060.txt"
   },
   {
     "id": 61,
@@ -484,16 +533,18 @@
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Погрешности измерений",
-    "file": "062.txt",
-    "format": "Извлечённый текст"
+    "file": "062.pdf",
+    "format": "PDF",
+    "fallback": "062.txt"
   },
   {
     "id": 63,
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Ответы. Механика",
-    "file": "063.txt",
-    "format": "Извлечённый текст"
+    "file": "063.pdf",
+    "format": "PDF",
+    "fallback": "063.txt"
   },
   {
     "id": 64,
@@ -507,16 +558,18 @@
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Закон Ома 10 измерений",
-    "file": "065.txt",
-    "format": "Извлечённый текст"
+    "file": "065.pdf",
+    "format": "PDF",
+    "fallback": "065.txt"
   },
   {
     "id": 66,
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "КВЛ Механика лаб работы правильная",
-    "file": "066.txt",
-    "format": "Извлечённый текст"
+    "file": "066.pdf",
+    "format": "PDF",
+    "fallback": "066.txt"
   },
   {
     "id": 67,
@@ -537,16 +590,18 @@
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Копёр, 9 измерений",
-    "file": "069.txt",
-    "format": "Извлечённый текст"
+    "file": "069.pdf",
+    "format": "PDF",
+    "fallback": "069.txt"
   },
   {
     "id": 70,
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Лаб Тангенс Буссоль исправленная сырая ",
-    "file": "070.txt",
-    "format": "Извлечённый текст"
+    "file": "070.pdf",
+    "format": "PDF",
+    "fallback": "070.txt"
   },
   {
     "id": 71,
@@ -562,24 +617,27 @@
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Механика. Лабораторные работы",
-    "file": "072.txt",
-    "format": "Извлечённый текст"
+    "file": "072.pdf",
+    "format": "PDF",
+    "fallback": "072.txt"
   },
   {
     "id": 73,
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Обербек 1 упражнение",
-    "file": "073.txt",
-    "format": "Извлечённый текст"
+    "file": "073.pdf",
+    "format": "PDF",
+    "fallback": "073.txt"
   },
   {
     "id": 74,
     "subject": "Физика",
     "category": "Лабораторные работы",
     "title": "Скорость звука",
-    "file": "074.txt",
-    "format": "Извлечённый текст"
+    "file": "074.pdf",
+    "format": "PDF",
+    "fallback": "074.txt"
   },
   {
     "id": 75,
@@ -593,24 +651,27 @@
     "subject": "Физика",
     "category": "Лекции",
     "title": "1. Презентация  кинематика",
-    "file": "076.txt",
-    "format": "Извлечённый текст"
+    "file": "076.pdf",
+    "format": "PDF",
+    "fallback": "076.txt"
   },
   {
     "id": 77,
     "subject": "Физика",
     "category": "Лекции",
     "title": "1. Презентация законы сохранения",
-    "file": "077.txt",
-    "format": "Извлечённый текст"
+    "file": "077.pdf",
+    "format": "PDF",
+    "fallback": "077.txt"
   },
   {
     "id": 78,
     "subject": "Физика",
     "category": "Лекции",
     "title": "Презентация. Магнитостатика",
-    "file": "078.txt",
-    "format": "Извлечённый текст"
+    "file": "078.pdf",
+    "format": "PDF",
+    "fallback": "078.txt"
   },
   {
     "id": 79,
@@ -638,8 +699,9 @@
     "subject": "Физика",
     "category": "Лекции",
     "title": "Лекция 1 механика 09.09.26",
-    "file": "082.txt",
-    "format": "Извлечённый текст"
+    "file": "082.pdf",
+    "format": "PDF",
+    "fallback": "082.txt"
   },
   {
     "id": 83,
@@ -695,32 +757,36 @@
     "subject": "Физика",
     "category": "Практики",
     "title": "2. Примеры решения задач-1",
-    "file": "090.txt",
-    "format": "Извлечённый текст"
+    "file": "090.pdf",
+    "format": "PDF",
+    "fallback": "090.txt"
   },
   {
     "id": 91,
     "subject": "Физика",
     "category": "Практики",
     "title": "2. Задачи",
-    "file": "091.txt",
-    "format": "Извлечённый текст"
+    "file": "091.pdf",
+    "format": "PDF",
+    "fallback": "091.txt"
   },
   {
     "id": 92,
     "subject": "Физика",
     "category": "Практики",
     "title": "2. Примеры решения задач-1",
-    "file": "092.txt",
-    "format": "Извлечённый текст"
+    "file": "092.pdf",
+    "format": "PDF",
+    "fallback": "092.txt"
   },
   {
     "id": 93,
     "subject": "Физика",
     "category": "Практики",
     "title": "Механика твёрдого тела. Примеры решений",
-    "file": "093.txt",
-    "format": "Извлечённый текст"
+    "file": "093.pdf",
+    "format": "PDF",
+    "fallback": "093.txt"
   },
   {
     "id": 94,
@@ -755,31 +821,36 @@
     "subject": "Физика",
     "category": "Учебники и пособия",
     "title": "3 Пособие Электричество и магнетизм",
-    "file": "098.txt",
-    "format": "Извлечённый текст"
+    "file": "098.pdf",
+    "format": "PDF",
+    "fallback": "098.txt"
   },
   {
     "id": 99,
     "subject": "Физика",
     "category": "Учебники и пособия",
     "title": "6.5. Пособие Магнетизм",
-    "file": "099.txt",
-    "format": "Извлечённый текст"
+    "file": "099.pdf",
+    "format": "PDF",
+    "fallback": "099.txt"
   },
   {
     "id": 100,
     "subject": "Химия",
     "category": "Лабораторные работы",
     "title": "Вариант пример",
-    "file": "100.txt"
+    "file": "100.pdf",
+    "fallback": "100.txt",
+    "format": "PDF"
   },
   {
     "id": 101,
     "subject": "Химия",
     "category": "Лабораторные работы",
     "title": "ЖЛР Химия",
-    "file": "101.txt",
-    "format": "Извлечённый текст"
+    "file": "101.pdf",
+    "format": "PDF",
+    "fallback": "101.txt"
   },
   {
     "id": 102,

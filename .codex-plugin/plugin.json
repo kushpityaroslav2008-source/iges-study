@@ -1,6 +1,6 @@
 {
   "name": "iges-study",
-  "version": "0.2.0",
+  "version": "0.2.5",
   "description": "Поиск по учебным материалам и подготовка к сессии по семи предметам.",
   "skills": "./skills/",
   "repository": "https://github.com/kushpityaroslav2008-source/iges-study",

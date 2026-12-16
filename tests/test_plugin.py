@@ -31,6 +31,7 @@ class TestPlugin(unittest.TestCase):
         self.assertEqual(len({r["subject"] for r in study.ROWS}), 7)
         for i,row in enumerate(study.ROWS):
             self.assertEqual(i, row["id"])
+            self.assertEqual(row["file"], f"{i:03}.pdf")
             self.assertTrue((study.DATA / row["file"]).is_file())
             if "index" in row:
                 self.assertTrue((study.DATA / row["index"]).is_file())

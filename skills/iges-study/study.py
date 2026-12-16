@@ -1,5 +1,6 @@
-"""IGES Study 0.2.0. Offline library, variants and homework."""
+"""IGES Study 0.2.5. Offline library, variants and homework."""
 import argparse
+from importlib.util import find_spec
 from collections import Counter
 from contextlib import closing
 from datetime import date
@@ -98,6 +99,8 @@ def search(a):
         }:
             continue
         source = DATA / row.get("index", row["file"])
+        if "fallback" in row and find_spec("pymupdf") is None:
+            source = DATA / row["fallback"]
         try:
             for n, text in read(source, a.ocr):
                 line = " ".join(text.split())
