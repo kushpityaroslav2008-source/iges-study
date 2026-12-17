@@ -92,3 +92,52 @@ class TestPlugin(unittest.TestCase):
         image = study.DB.parent / "example.png"
         page.get_pixmap(matrix=pymupdf.Matrix(2,2)).save(image)
         self.assertIn("17",self.cli("variant",str(image),"--ocr"))
+
+    def test_subjects(self):
+        from retrieve import classify
+        cases = {0: "Скалярное произведение векторов", 17: "Точность масштаба",
+                 18: "Make up sentences, arranging the words in the correct order",
+                 23: "Кто стоял у истоков исторической науки в России?",
+                 36: "Основы российской государственности", 53: "Время полета тела",
+                 100: "Сколько воды необходимо добавить к 8 кг этого раствора"}
+        for expected, query in cases.items():
+            with self.subTest(query=query):
+                self.assertEqual(classify(query), expected)
+
+    def test_retrieval(self):
+        cases = [("Сколько воды необходимо добавить к 8 кг этого раствора", "хим", 102, 30, "дословно"),
+                 ("Массовая доля растворенного вещества", "хим", 102, 8, "методика?"),
+                 ("Время полета под углом к горизонту высота", "физ", 61, 1, "разбор?")]
+        for query, subject, doc, page, label in cases:
+            with self.subTest(query=query):
+                result = self.cli("find", query, "--subject", subject)
+                row = study.ROWS[doc]
+                self.assertEqual(result.splitlines()[1],
+                    f"{doc:03} · {row['subject']} · {row['title']} · {page} · {label}")
+                self.assertTrue(list(read(study.DATA / row["file"], page=page)))
+
+    def test_recognition(self):
+        from retrieve import classify
+        import pymupdf
+        image = study.DB.parent / "task.png"
+        with pymupdf.open(study.DATA / "102.pdf") as doc:
+            doc[29].get_pixmap(dpi=140).save(image)
+        result = self.cli("ocr", str(image), "--page", "1")
+        self.assertIn("Жидкое стекло", result)
+        self.assertEqual(classify(result), 100)
+        matches = self.cli("find", result.split("Решение")[0])
+        self.assertIn("102 · Химия · 6. Растворы · 30", matches.splitlines()[1])
+        self.assertIn("Нужно условие", self.cli("find", "Реши"))
+
+    def test_solutions(self):
+        from checks import flight_error, dilution_error
+        # 061 p.1 §1.34 and 102 p.30 task 3, answers checked against PDF.
+        h = 9.8 * 2.2**2 / 8
+        self.assertEqual(round(h, 1), 5.9)
+        self.assertLess(flight_error(2.2, 9.8, h), 1e-10)
+        self.assertGreater(flight_error(2.2, 9.8, 59), 1)
+        water = 8 * (.4 / .1 - 1)
+        self.assertEqual(water, 24)
+        self.assertAlmostEqual(dilution_error(8, .4, .1, water), 0)
+        with self.assertRaises(ValueError):
+            dilution_error(None, .4, .1, water)

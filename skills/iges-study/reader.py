@@ -16,7 +16,7 @@ def recognize(page):
             folder = Path(tmp)
             for name in ("rus.traineddata", "eng.traineddata"):
                 copyfile(MODELS / name, folder / name)
-        layer = page.get_textpage_ocr(language="rus+eng", dpi=180,
+        layer = page.get_textpage_ocr(language="rus+eng", dpi=260,
                                       full=True, tessdata=str(folder))
         return page.get_text(textpage=layer)
 
@@ -36,8 +36,12 @@ def read(path, ocr=False, page=None):
         for index in range(len(doc)) if page is None else [page - 1]:
             current = doc[index]
             text = current.get_text()
-            if ocr and len(re.findall(r"[a-zа-яё]", text, re.I)) < 30:
-                text = recognize(current)
+            # Keep short, valid formula layers when OCR loses symbols.
+            if ocr and (not text.strip() or "\ufffd" in text or
+                        (len(text.strip()) < 30 and current.get_images())):
+                scanned = recognize(current)
+                if scanned.strip() and scanned.strip() != text.strip():
+                    text = (text + "\n[OCR]\n" if text.strip() else "") + scanned
             yield index + 1, text
 
 

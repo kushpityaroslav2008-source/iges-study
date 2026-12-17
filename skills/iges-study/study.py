@@ -1,4 +1,4 @@
-"""IGES Study 0.2.5. Offline library, variants and homework."""
+"""IGES Study 0.3.0. Offline library, variants and homework."""
 import argparse
 from importlib.util import find_spec
 from collections import Counter
@@ -33,6 +33,9 @@ def positive(s):
 def parse(args):
     p = argparse.ArgumentParser(description=__doc__)
     commands = p.add_subparsers(dest="command", required=True)
+    f = commands.add_parser("find")
+    f.add_argument("query")
+    f.add_argument("--subject", default="")
     s = commands.add_parser("search")
     s.add_argument("query", nargs="?", default="")
     s.add_argument("--subject", default="")
@@ -62,7 +65,7 @@ def parse(args):
         cmd.add_argument("--state", choices=journal.STATES)
     for cmd in (add, update):
         cmd.add_argument("--due", type=lambda x: date.fromisoformat(x).isoformat())
-    if not args or args[0] not in {"search","ocr","variant","hw","--help","-h"}:
+    if not args or args[0] not in {"find","search","ocr","variant","hw","--help","-h"}:
         args = ["search", *args]
     return p.parse_args(args)
 
@@ -156,6 +159,9 @@ def main(args):
     a = parse(args)
     if a.command == "search":
         search(a)
+    elif a.command == "find":
+        from retrieve import lookup
+        lookup(DATA, ROWS, DB.parent, a.query, a.subject)
     elif a.command == "variant":
         variant(a)
     elif a.command == "ocr":
