@@ -1,22 +1,41 @@
-"""IGES Study 0.3.0. Offline library, variants and homework."""
+"""IGES Study 0.5.0. Offline library, variants and homework."""
+
 import argparse
-from importlib.util import find_spec
-from collections import Counter
-from contextlib import closing
-from datetime import date
+import re
 import json
 import os
-from pathlib import Path
 import sys
 import unicodedata
+from collections import Counter
+from contextlib import closing, redirect_stderr, redirect_stdout
+from datetime import date
+from importlib.util import find_spec
+from io import StringIO
+from pathlib import Path
 
 import journal
+import profile_db
 from reader import read, variants
 
 DATA = Path(__file__).resolve().parent / "data"
 ROWS = json.loads((DATA / "catalog.json").read_text(encoding="utf8"))
 INDEX = json.loads((DATA / "variants.json").read_text(encoding="utf8"))
 DB = Path(os.getenv("IGES_HOME", Path.home() / ".iges-study")) / "homework.sqlite3"
+
+
+def catalog(rows):
+    result = {}
+    for row in rows:
+        for key in ("index", "fallback", "file"):
+            if key in row and (not re.fullmatch(r"[0-9]{3}\.(pdf|txt)",row[key]) or (DATA/row[key]).is_symlink()):
+                raise ValueError("Недопустимый путь")
+        if row["id"] in result:
+            raise ValueError("Повтор ID")
+        result[row["id"]] = row
+    return result
+
+
+BY_ID = catalog(ROWS)
 
 
 def norm(value):
@@ -31,10 +50,37 @@ def positive(s):
 
 
 def parse(args):
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(
+        description=__doc__, epilog="Добавьте --json для машинного вывода."
+    )
     commands = p.add_subparsers(dest="command", required=True)
+    import review
+
+    review.parser(commands)
+    imp = commands.add_parser("import")
+    imp.add_argument("action", choices=["folder", "telegram", "undo", "assign", "list"])
+    imp.add_argument("path", type=Path, nargs="?")
+    imp.add_argument("--subject")
+    imp.add_argument("--doc")
+    imp.add_argument("--batch")
+    imp.add_argument("--apply", action="store_true")
+    commands.add_parser("doctor")
+    semester = commands.add_parser("semester")
+    semester.add_argument("action", choices=["list", "add", "use"])
+    semester.add_argument("name", nargs="?")
+    backup = commands.add_parser("backup")
+    backup.add_argument("action", choices=["create", "restore"])
+    backup.add_argument("path", type=lambda x: Path(x).resolve())
+    backup.add_argument("--dest", type=Path)
+    commands.add_parser("index").add_argument(
+        "action", choices=["build", "status", "rebuild"]
+    )
     f = commands.add_parser("find")
     f.add_argument("query")
+    f.add_argument("--limit", type=positive, default=5)
+    f.add_argument("--category", default="")
+    f.add_argument("--semester")
+    f.add_argument("--year", default="")
     f.add_argument("--subject", default="")
     s = commands.add_parser("search")
     s.add_argument("query", nargs="?", default="")
@@ -54,33 +100,75 @@ def parse(args):
     add = h.add_parser("add")
     add.add_argument("subject")
     add.add_argument("title")
-    add.add_argument("--source", type=int, choices=range(len(ROWS)))
+    add.add_argument("--source", type=lambda x: int(x) if x.isdecimal() else x)
     add.add_argument("--variant", type=positive)
     update = h.add_parser("update")
     update.add_argument("id", type=positive)
     listing = h.add_parser("list")
     listing.add_argument("--week", action="store_true")
     listing.add_argument("--subject")
-    for cmd in (update, listing):
+    export = h.add_parser("export")
+    export.add_argument("--output", type=Path, required=True)
+    export.add_argument("--week", action="store_true")
+    export.add_argument("--subject")
+    add.add_argument("--lab", action="store_true")
+    add.add_argument("--repeat", action="store_true")
+    update.add_argument("--step", choices=journal.LAB)
+    for cmd in (update, listing, export):
         cmd.add_argument("--state", choices=journal.STATES)
     for cmd in (add, update):
-        cmd.add_argument("--due", type=lambda x: date.fromisoformat(x).isoformat())
-    if not args or args[0] not in {"find","search","ocr","variant","hw","--help","-h"}:
+        cmd.add_argument("--page", type=positive)
+        cmd.add_argument("--note")
+        dates = cmd.add_mutually_exclusive_group()
+        if cmd is update:
+            dates.add_argument("--clear-due", action="store_true")
+        dates.add_argument("--due", type=lambda x: date.fromisoformat(x).isoformat())
+    if not args or args[0] not in {
+        "review",
+        "import",
+        "index",
+        "doctor",
+        "semester",
+        "backup",
+        "find",
+        "search",
+        "ocr",
+        "variant",
+        "hw",
+        "--help",
+        "-h",
+    }:
         args = ["search", *args]
     return p.parse_args(args)
 
 
 def search(a):
-    rows = ROWS.copy()
+    rows = library().copy()
     if a.local:
         if not a.local.is_dir():
             raise ValueError("Папка не найдена")
         for path in sorted(a.local.rglob("*")):
             if path.is_file() and path.suffix.lower() in {
-                ".pdf",".docx",".ppt",".pptx",".txt",".zip",".png",".jpg",".jpeg",".tif",".tiff"
+                ".pdf",
+                ".docx",
+                ".ppt",
+                ".pptx",
+                ".txt",
+                ".zip",
+                ".png",
+                ".jpg",
+                ".jpeg",
+                ".tif",
+                ".tiff",
             }:
-                rows.append(dict(subject=path.relative_to(a.local).parts[0],
-                                 category=path.parent.name, title=path.stem, file=str(path.resolve())))
+                rows.append(
+                    dict(
+                        subject=path.relative_to(a.local).parts[0],
+                        category=path.parent.name,
+                        title=path.stem,
+                        file=str(path.resolve()),
+                    )
+                )
     if not a.query and not a.subject:
         for name, count in Counter(r["subject"] for r in rows).items():
             print(name, count)
@@ -90,7 +178,7 @@ def search(a):
     for row in rows:
         if norm(a.subject) not in norm(row["subject"]):
             continue
-        label = " / ".join(row[k] for k in ("subject","category","title"))
+        label = " / ".join(row[k] for k in ("subject", "category", "title"))
         if "id" in row:
             label = f"{row['id']:03} · {label}"
         path = DATA / row["file"]
@@ -98,7 +186,10 @@ def search(a):
         if not missing:
             print(label, "|", path)
         if not (words and (a.text or a.ocr)) or path.suffix.lower() in {
-            ".docx",".ppt",".pptx",".zip"
+            ".docx",
+            ".ppt",
+            ".pptx",
+            ".zip",
         }:
             continue
         source = DATA / row.get("index", row["file"])
@@ -110,7 +201,9 @@ def search(a):
                 value = norm(line)
                 if all(w in value for w in missing) and any(w in value for w in words):
                     pos = min(value.index(w) for w in words if w in value)
-                    print(label, "|", source, "#", n, line[max(0,pos-45):pos+125])
+                    print(
+                        label, "|", source, "#", n, line[max(0, pos - 45) : pos + 125]
+                    )
                     break
         except ImportError:
             if not warned:
@@ -124,12 +217,15 @@ def variant(a):
     if not a.source.isdecimal():
         if a.remember:
             raise ValueError("Запоминание доступно по ID материала")
-        hits = [(v,n,t) for v,n,t in variants(read(Path(a.source), a.ocr))
-                if a.number is None or v == a.number]
+        hits = [
+            (v, n, t)
+            for v, n, t in variants(read(Path(a.source), a.ocr))
+            if a.number is None or v == a.number
+        ]
         if not hits:
             raise ValueError("Номер не найден. Для скана добавьте --ocr")
-        print("Найденные номера:", sorted({v for v,_,_ in hits}))
-        for v,n,t in hits:
+        print("Найденные номера:", sorted({v for v, _, _ in hits}))
+        for v, n, t in hits:
             print(f"#{n} · {t}")
         return
     key = int(a.source)
@@ -138,7 +234,7 @@ def variant(a):
         raise ValueError("Нет таблицы. Доступны ID " + ", ".join(INDEX))
     if a.remember and not a.number:
         raise ValueError("Укажите подтверждённый номер")
-    with closing(journal.database(DB)) as db, db:
+    with closing(profile_db.database(DB)) as db, db:
         v = a.number or journal.preference(db, key)
         if not v:
             print("Доступны варианты", ", ".join(table))
@@ -148,32 +244,160 @@ def variant(a):
             raise ValueError("Такого варианта нет в источнике")
         if a.remember:
             journal.preference(db, key, v)
-    row = ROWS[key]
+    row = BY_ID[key]
     unit = "строка" if row["file"].endswith(".txt") else "страница"
     print(row["title"], f"· вариант {v} · {unit} {entry['page']}", DATA / row["file"])
     if entry["tasks"]:
         print("Задачи", ", ".join(map(str, entry["tasks"])))
+        if find_spec("pymupdf"):
+            import re
+
+            texts = list(read(DATA / row["file"]))
+            for task in entry["tasks"]:
+                candidates = [
+                    n for n, t in texts if re.search(rf"(?m)^\s*{task}[.)]\s+\S", t)
+                ]
+                print(
+                    task,
+                    "условие, стр.",
+                    candidates[0] if len(candidates) == 1 else "уточнить по PDF",
+                )
+
+
+def library(semester=None):
+    if not DB.exists() and not semester:
+        return ROWS
+    from intake import local_rows
+
+    with closing(profile_db.database(DB)) as db:
+        sem = semester or profile_db.active(db)
+        if not db.execute("SELECT 1 FROM semesters WHERE name=?", (sem,)).fetchone():
+            raise ValueError("Нет такого семестра")
+        return ROWS + list(local_rows(db, sem))
 
 
 def main(args):
+    if "--json" not in args:
+        return execute(args)
+    output = StringIO()
+    warnings = StringIO()
+    with redirect_stdout(output), redirect_stderr(warnings):
+        execute([v for v in args if v != "--json"])
+    print(
+        json.dumps(
+            dict(
+                version=1,
+                data=output.getvalue().splitlines(),
+                warnings=warnings.getvalue().splitlines(),
+            ),
+            ensure_ascii=False,
+        )
+    )
+
+
+def execute(args):
     a = parse(args)
-    if a.command == "search":
+    if a.command=="import" and (a.action in ("folder","telegram") and not a.apply or a.action=="list") and not DB.exists():
+        import tempfile
+        import intake
+        with tempfile.TemporaryDirectory() as folder, closing(profile_db.database(Path(folder)/"preview.db")) as db:
+            if a.action!="list":
+                intake.ingest(db,a)
+        return
+    if a.command == "backup" and a.action == "restore":
+        profile_db.admin(None, a)
+    elif a.command == "review":
+        import review
+
+        with closing(profile_db.database(DB)) as db, db:
+            review.run(db, a, DATA, BY_ID)
+    elif a.command == "import":
+        import intake
+
+        with closing(profile_db.database(DB)) as db, db:
+            if a.action == "list":
+                sem = profile_db.active(db)
+                present = {r["id"] for r in intake.local_rows(db, sem)}
+                for r in db.execute("SELECT * FROM links WHERE semester=?", (sem,)):
+                    print(
+                        r["doc"],
+                        r["subject"],
+                        r["batch"],
+                        Path(r["path"]).name,
+                        r["proposal"],
+                        "" if r["doc"] in present else "Недоступен",
+                    )
+            else:
+                intake.ingest(db, a)
+    elif a.command in ("semester", "backup"):
+        with closing(profile_db.database(DB)) as db, db:
+            profile_db.admin(db, a)
+    elif a.command == "doctor":
+        import tempfile
+
+        DB.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=DB.parent):
+            print(
+                "Python",
+                sys.version.split()[0],
+                "SQLite",
+                profile_db.sqlite3.sqlite_version,
+                "Профиль доступен",
+            )
+        with closing(profile_db.sqlite3.connect(":memory:")) as db:
+            print(
+                "FTS5",
+                db.execute(
+                    "select sqlite_compileoption_used('ENABLE_FTS5')"
+                ).fetchone()[0],
+            )
+        from reader import MODELS
+
+        print(
+            "PDF",
+            sum((DATA / r["file"]).is_file() for r in ROWS),
+            "PyMuPDF",
+            bool(find_spec("pymupdf")),
+            "OCR",
+            all(
+                (MODELS / (lang + ".traineddata")).is_file() for lang in ("rus", "eng")
+            ),
+        )
+    elif a.command == "search":
         search(a)
     elif a.command == "find":
-        from retrieve import lookup
-        lookup(DATA, ROWS, DB.parent, a.query, a.subject)
+        import page_index
+
+        page_index.find(a, DATA, library(a.semester), DB.parent)
+    elif a.command == "index":
+        import page_index
+
+        page_index.build(DB.parent, DATA, library(), a.action)
     elif a.command == "variant":
         variant(a)
     elif a.command == "ocr":
-        for n,text in read(a.path, True, a.page):
+        for n, text in read(a.path, True, a.page):
             print(f"--- {n} ---\n{text}")
     else:
-        with closing(journal.database(DB)) as db, db:
+        with closing(profile_db.database(DB)) as db, db:
+            a.tasks = ""
             if a.action == "add" and a.source is not None:
+                if (
+                    a.source not in BY_ID
+                    and not db.execute(
+                        "SELECT 1 FROM links WHERE semester=? AND doc=?",
+                        (profile_db.active(db), a.source),
+                    ).fetchone()
+                ):
+                    raise ValueError("Нет материала")
                 a.variant = a.variant or journal.preference(db, a.source)
                 table = INDEX.get(str(a.source))
                 if table and a.variant and str(a.variant) not in table:
                     raise ValueError("Такого варианта нет в таблице")
+                if table and a.variant:
+                    entry = table[str(a.variant)]
+                    a.tasks = ", ".join(map(str, entry["tasks"]))
+                    a.page = a.page or entry["page"]
             print("\n".join(journal.homework(db, a)) or "Нет заданий")
 
 
@@ -181,5 +405,11 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         main(sys.argv[1:])
-    except (OSError, ValueError, RuntimeError, ImportError, journal.sqlite3.Error) as error:
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        ImportError,
+        profile_db.sqlite3.Error,
+    ) as error:
         sys.exit(str(error))

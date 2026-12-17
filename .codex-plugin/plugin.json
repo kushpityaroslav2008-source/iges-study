@@ -1,6 +1,6 @@
 {
   "name": "iges-study",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Решение задач по фото, PDF и тексту с проверкой по материалам семи предметов.",
   "skills": "./skills/",
   "repository": "https://github.com/kushpityaroslav2008-source/iges-study",
