@@ -25,7 +25,7 @@ def fold(s):
 
 
 def export(rows, path):
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//IGES//Study 0.5//RU"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//IGES//Study 1.0//RU"]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     for r in rows:
         if not r["due"] or r["state"] == "done":

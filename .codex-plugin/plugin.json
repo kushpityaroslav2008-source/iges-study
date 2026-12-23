@@ -1,12 +1,12 @@
 {
   "name": "iges-study",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "Решение задач по фото, PDF и тексту с проверкой по материалам семи предметов.",
   "skills": "./skills/",
   "repository": "https://github.com/kushpityaroslav2008-source/iges-study",
   "interface": {
     "displayName": "ИГЭС • Учёба",
-    "shortDescription": "OCR, варианты, журнал заданий и 7 предметов",
+    "shortDescription": "Задачи по фото, план учёбы и подготовка к зачётам",
     "logo": "./assets/book.png",
     "composerIcon": "./assets/book.png",
     "brandColor": "#143E64",

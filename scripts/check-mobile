@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Run only against an isolated, disposable profile.
+set -euo pipefail
+root=${IGES_ROOT:-/workspace}
+cli="$root/iges-100"
+testdir=$(mktemp -d)
+trap 'rm -rf "$testdir"' EXIT
+export IGES_HOME="$testdir/profile"
+cd "$testdir"
+"$cli" doctor
+"$cli" hw add Физика "Проверка 058" --source 58 --variant 4
+"$cli" hw list | grep -F 'Проверка 058'
+"$cli" backup create snapshot.sqlite3
+"$cli" backup restore snapshot.sqlite3 --dest restored
+IGES_HOME="$testdir/restored" "$cli" hw list | grep -F 'Проверка 058'
+"$cli" variant 058 4 | grep -F '151, 163'
+"$cli" find 'гидролиз солей' >hydro
+grep -E '^104 · Химия · .* · 3 · ' hydro
+py=$(command -v python3)
+if [[ -x "$root/iges-venv/bin/python" ]]; then py="$root/iges-venv/bin/python"; fi
+"$py" - "$root/iges-v1/skills/iges-study/data/102.pdf" <<'PY'
+import sys, pymupdf
+with pymupdf.open(sys.argv[1]) as doc:
+    page = doc[29]
+    area = page.rect
+    area.y1 *= .35
+    page.get_pixmap(dpi=160, clip=area).save('task.png')
+PY
+"$cli" solve-context --image task.png >image
+grep '^Сверьте OCR с изображением' image | tee result
+grep -iq 'стекло' result
+grep -q '40%' result
+grep -q '10%' result
+grep -E '^102 · Химия · .* · 30 · ' image
+"$cli" solve-context --source 015 --variant 3 --task 1 >math
+grep '015 · вариант 3 · стр. 6' math
+echo 'Контекст проверен'
+"$cli" hw part 1 "Подставить данные"
+"$cli" hw tick 1 1
+"$cli" plan | grep '1/1'
+"$cli" review plan --source 023 --count 5 --days 3 >prep
+grep -F 'День 3' prep
+"$cli" review start --source 023 --count 2
+"$cli" review answer --reply 'не помню' --card 1 --grade 0
+"$cli" resume | grep 'Карточка 2'
+"$cli" check spring 1 0.05 800 | grep 'совпадает'
+"$cli" doctor --deep

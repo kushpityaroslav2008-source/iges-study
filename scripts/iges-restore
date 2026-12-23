@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Install 1.0.0 from the release branch or the portable recovery kit.
+set -euo pipefail
+umask 077
+root=${IGES_ROOT:-/workspace}
+mkdir -p "$root"
+root=$(cd "$root" && pwd -P)
+repo="$root/iges-v1"
+kit=$(cd "$(dirname "$0")" && pwd -P)
+rev=fb9203df981bbef626032bb250a2c2393a1e7552
+if [[ ! -e "$repo" ]]; then
+  url=https://github.com/kushpityaroslav2008-source/iges-study.git
+  if [[ -s "$kit/iges-100.patch" ]]; then
+    git clone --quiet --branch v0.5.0 --depth 1 "$url" "$repo"
+    test "$(git -C "$repo" rev-parse HEAD)" = "$rev"
+    git -C "$repo" apply --index "$kit/iges-100.patch"
+  else
+    git clone --quiet --branch release-1.0 --depth 1 "$url" "$repo"
+  fi
+fi
+export CODEX_HOME="$root/iges-codex-100" IGES_HOME="$root/iges-data-100"
+mkdir -p "$CODEX_HOME" "$IGES_HOME"
+py=$(command -v python3)
+if ! "$py" -c 'import pymupdf; assert tuple(map(int,pymupdf.VersionBind.split(".")[:2])) >= (1,26)' 2>/dev/null; then
+  py="$root/iges-venv/bin/python"
+  [[ -x "$py" ]] || python3 -m venv "$root/iges-venv"
+  "$py" -m pip install 'PyMuPDF>=1.26'
+fi
+"$py" - "$repo" <<'PY'
+from pathlib import Path
+import json, sys
+repo = Path(sys.argv[1])
+version = json.loads((repo/'.codex-plugin/plugin.json').read_text(encoding='utf8'))['version']
+if version != '1.0.0':
+    raise SystemExit('Ожидается исходный код 1.0.0')
+PY
+tmp=$(mktemp "$root/.iges.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+{
+  echo '#!/usr/bin/env bash'
+  echo 'set -eu'
+  echo 'umask 077'
+  printf 'root=%q\npy=%q\n' "$root" "$py"
+  cat <<'RUN'
+export IGES_HOME="${IGES_HOME:-$root/iges-data-100}"
+export CODEX_HOME="$root/iges-codex-100"
+export OMP_THREAD_LIMIT="${OMP_THREAD_LIMIT:-1}"
+exec "$py" "$root/iges-v1/skills/iges-study/study.py" "$@"
+RUN
+} >"$tmp"
+chmod 700 "$tmp"
+"$tmp" doctor
+mv "$tmp" "$root/iges-100"
+if command -v codex >/dev/null; then
+  if ! (codex plugin marketplace add "$repo" && codex plugin add iges-study@iges); then
+    echo "Проверьте Codex CLI. Прямой запуск доступен." >&2
+  fi
+fi

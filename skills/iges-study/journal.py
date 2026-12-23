@@ -30,6 +30,8 @@ def show(row):
         row["title"],
         row["due"] or "без срока",
     ]
+    if row['priority'] != 2:
+        details.append('высокий приоритет' if row['priority']==3 else 'низкий приоритет')
     if late:
         details.append("ПРОСРОЧЕНО")
     if row["source"] is not None:
@@ -52,6 +54,8 @@ LAB = ("измерения", "расчёты", "отчёт", "защита")
 
 def homework(db, a):
     sem = active(db)
+    if a.action in ("part","tick","history"):
+        return change_part(db,a)
     if a.action in ("list", "export"):
         today = date.today()
         groups = ["Просрочено", "Сегодня", "До конца периода", "Без срока"]
@@ -75,7 +79,7 @@ def homework(db, a):
                     output.append(groups[group])
                     last = group
             rows.append(r)
-            output.append(show(r))
+            output.append(detail(db,r))
         if a.action == "export":
             from calendar_out import export
 
@@ -94,8 +98,8 @@ def homework(db, a):
         ):
             raise ValueError("Уже записано. Для повтора --repeat")
         key = db.execute(
-            """INSERT INTO homework(semester,title,subject,due,source,variant,page,note,tasks,checklist)
-            VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO homework(semester,title,subject,due,source,variant,page,note,tasks,checklist,priority)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 sem,
                 a.title.strip(),
@@ -107,6 +111,7 @@ def homework(db, a):
                 a.note or "",
                 a.tasks,
                 1 if a.lab else 0,
+                a.priority or 2,
             ),
         ).lastrowid
     else:
@@ -117,7 +122,7 @@ def homework(db, a):
             raise ValueError("Задание не найдено")
         fields = {
             k: getattr(a, k)
-            for k in ("page", "note", "state", "due")
+            for k in ("page", "note", "state", "due", "priority")
             if getattr(a, k) is not None
         }
         if a.clear_due:
@@ -128,7 +133,73 @@ def homework(db, a):
             raise ValueError("Укажите изменение")
         for col, val in fields.items():
             db.execute(f"UPDATE homework SET {col}=? WHERE id=?", (val, key))
-    return [
-        sem,
-        show(db.execute("SELECT * FROM homework WHERE id=?", (key,)).fetchone()),
-    ]
+    row = db.execute("SELECT * FROM homework WHERE id=?", (key,)).fetchone()
+    record(db,key,show(row))
+    return [sem,detail(db,row)]
+
+
+def record(db, key, text):
+    db.execute("INSERT INTO events VALUES(?,datetime('now'),?)",(key,text))
+
+
+def parts(db, key):
+    return db.execute('SELECT * FROM parts WHERE work=? ORDER BY number',(key,)).fetchall()
+
+
+def detail(db, row):
+    items = parts(db,row['id'])
+    if not items:
+        return show(row)
+    count = sum(x['done'] for x in items)
+    return show(row)+f" · {count}/{len(items)}" + ''.join(
+        f"\n  {x['number']}. {'✓' if x['done'] else '○'} {x['title']}" for x in items)
+
+
+def change_part(db, a):
+    row = db.execute("SELECT * FROM homework WHERE id=? AND semester=?", (a.id,active(db))).fetchone()
+    if not row:
+        raise ValueError('Задание не найдено')
+    if a.action == 'history':
+        return [detail(db,row)]+[f'{ts} UTC · {note}' for ts,note in db.execute(
+            'SELECT stamp,detail FROM events WHERE work=? ORDER BY rowid',(a.id,))]
+    if a.action == 'part':
+        title = a.title.strip()
+        if not title:
+            raise ValueError('Пустой пункт')
+        db.execute('INSERT INTO parts(work,number,title) SELECT ?,coalesce(max(number),0)+1,? FROM parts WHERE work=?',
+                   (a.id,title,a.id))
+        record(db,a.id,'Новый пункт · '+title)
+    else:
+        if not db.execute('UPDATE parts SET done=? WHERE work=? AND number=?',
+                          (int(not a.reopen),a.id,a.number)).rowcount:
+            raise ValueError('Пункт не найден')
+        record(db,a.id,f"Пункт {a.number} · "+('снова открыт' if a.reopen else 'готов'))
+    return [detail(db,row)]
+
+
+def plan(db, a):
+    today = date.today()
+    end = today + timedelta(days=a.days-1)
+    sem = active(db)
+    print(f'{sem} · {today} — {end}')
+    rows = db.execute("""SELECT h.*,count(p.number) total, coalesce(sum(p.done),0) finished
+        FROM homework h LEFT JOIN parts p ON p.work=h.id
+        WHERE h.semester=? AND h.state!='done' AND (h.due IS NULL OR h.due<=?)
+        GROUP BY h.id ORDER BY h.due IS NULL,h.due,h.priority DESC,h.id""",(sem,str(end)))
+    visible = 0
+    for r in rows:
+        if a.subject and a.subject.casefold() not in r['subject'].casefold():
+            continue
+        if visible < a.limit:
+            count = f" · {r['finished']}/{r['total']}" if r['total'] else ''
+            print(show(r)+count)
+        visible += 1
+    if not visible:
+        print('Нет открытых заданий')
+    if visible > a.limit:
+        print('Ещё',visible-a.limit,'· увеличьте --limit')
+    if not a.subject:
+        due = db.execute("""SELECT count(*) FROM cards WHERE semester=? AND due<=?
+          AND EXISTS(SELECT 1 FROM attempts WHERE card=cards.id)""",(sem,str(end))).fetchone()[0]
+        if due:
+            print('Карточек для повторения за период',due)
