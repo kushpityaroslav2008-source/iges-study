@@ -54,7 +54,7 @@ def sync(db, fts, data, rows, verbose=False):
             files = [data / r[x] for x in ("file", "index", "fallback") if x in r]
             stamp = str(
                 (
-                    6,
+                    10,
                     fts,
                     has_pdf,
                     [
@@ -130,7 +130,7 @@ def build(home, data, rows, action):
         ) and not os.getenv("IGES_NO_FTS")
         if action != "status":
             count, errors = sync(db, fts, data, rows, True)
-            print("Обновлено", count, "Ошибки", errors)
+            print("Обновлено", count, "Ошибки", len(errors))
             if errors:
                 raise ValueError("Индекс неполный")
         print(
@@ -148,7 +148,7 @@ def build(home, data, rows, action):
         target.replace(path)
 
 
-def find(a, data, rows, home):
+def find(a, data, rows, home, synced_errors=None):
     from reader import HEADER
 
     q = clean(a.query)
@@ -199,10 +199,21 @@ def find(a, data, rows, home):
         key=lambda hit: (clean(filtered[hit[1]]["title"]) != q, str(hit[1]).zfill(3))
     )
     terms = list(dict.fromkeys(tokens(q)))[:48]
+    # Prefer matches of adjacent words and signed coordinates over scattered stems.
+    sequence = re.findall(r"[a-zа-я]{2,}", q)[:32]
+    pairs = set(zip(sequence,sequence[1:]))
+    triples = set(zip(sequence,sequence[1:],sequence[2:]))
+    def coordinates(value):
+        return {re.sub(r"\s+", "", t) for t in re.findall(
+            r"\(\s*[+-]?\d+(?:\s*[,;]\s*[+-]?\d+){1,3}\s*\)",
+            value.replace("−","-").replace("\uf02d","-"))}
+    points = coordinates(q)
     if terms and not q.isdecimal():
         db, fts = open_index(home / "index.sqlite3")
         with closing(db):
-            _, bad = sync(db, fts, data, rows)
+            if synced_errors is None:
+                _, synced_errors = sync(db, fts, data, rows)
+            bad = synced_errors
             if fts:
                 match = " OR ".join('"' + w + '"' for w in terms)
                 hits = db.execute(
@@ -248,6 +259,15 @@ def find(a, data, rows, home):
                     + 12 * (subjects.get(guess) == filtered[k]["subject"])
                     + 10 / (1 + seen)
                 )
+                if not exact and len(common) >= max(1,len(terms)*0.6):
+                    if pairs:
+                        sequence = re.findall(r"[a-zа-я]{2,}",body)
+                        score += 15*len(pairs.intersection(zip(sequence,sequence[1:])))/len(pairs)
+                        if triples:
+                            shared = triples.intersection(zip(sequence, sequence[1:], sequence[2:]))
+                            score += 12 * len(shared) / len(triples)
+                    if points:
+                        score += 24*len(points & coordinates(body))/len(points)
                 if exact and pos < 120:
                     score += 9
                 r = filtered[k]
@@ -283,3 +303,4 @@ def find(a, data, rows, home):
             if terms or q.isdecimal()
             else "Нужно условие или ключевые слова темы"
         )
+    return synced_errors

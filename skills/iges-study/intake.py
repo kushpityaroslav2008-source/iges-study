@@ -23,7 +23,7 @@ TOPICS = {
     53: "Физика",
     100: "Химия",
 }
-EXT = {".pdf", ".txt", ".docx", ".pptx", ".ppt", ".zip", ".doc", ".xlsx", ".xls"}
+EXT = {".pdf", ".txt", ".docx", ".pptx", ".ppt", ".zip", ".doc", ".xlsx", ".xls", ".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 EXCLUDE = re.compile(
     r"инж(?:енерная[ _])?граф|инженерная графика|конкурс|профсоюз|материальная помощь|организационные документы|миниатюры|расписание и календарь",
     re.I,
@@ -67,7 +67,11 @@ def digest(path):
 
 def content(p):
     ext = p.suffix.lower()
-    if ext in (".pdf", ".txt"):
+    if ext == ".zip":
+        yield from zip_text(p)
+    elif ext in (".png",".jpg",".jpeg",".tif",".tiff"):
+        yield from read(p,True)
+    elif ext in (".pdf", ".txt"):
         if ext == ".txt" and p.stat().st_size > 16000000:
             raise ValueError("Лимит TXT")
         yield from read(p)
@@ -166,19 +170,19 @@ def ingest(db, a):
             "Убрано связей",
             db.execute(
                 """DELETE FROM links WHERE semester=? AND batch=? AND manual=0
-            AND doc NOT IN (SELECT source FROM homework WHERE source IS NOT NULL UNION SELECT source FROM cards)""",
-                (sem, a.batch),
+            AND doc NOT IN (SELECT source FROM homework WHERE semester=? AND source IS NOT NULL UNION SELECT source FROM cards WHERE semester=? AND source IS NOT NULL)""",
+                (sem, a.batch, sem, sem),
             ).rowcount,
         )
         return
     if a.action == "assign":
-        if not a.subject or not a.doc:
+        if not a.doc or not (a.subject or a.category):
             raise ValueError("Нужны --doc и --subject")
         print(
             "Изменено",
             db.execute(
-                "UPDATE links SET subject=?,manual=1 WHERE semester=? AND doc=?",
-                (a.subject, sem, a.doc),
+                "UPDATE links SET subject=coalesce(?,subject),category=coalesce(?,category),manual=1 WHERE semester=? AND doc=?",
+                (a.subject,a.category, sem, a.doc),
             ).rowcount,
         )
         return
@@ -197,7 +201,9 @@ def ingest(db, a):
         try:
             path = safe(root, rel)
             sha = digest(path)
-            if path.suffix.lower() in (".docx", ".pptx"):
+            if path.suffix.lower() in (".png",".jpg",".jpeg",".tif",".tiff"):
+                snippet = path.stem
+            elif path.suffix.lower() in (".docx", ".pptx", ".zip"):
                 snippet = " ".join(t[:1500] for _, t in content(path))[:1500]
             else:
                 snippet = next(content(path), (0, ""))[1][:1500]
@@ -242,7 +248,7 @@ def ingest(db, a):
         subject = a.subject or (
             next(iter(guessed)) if len(guessed) == 1 else "На разбор"
         )
-        category = parts[-2] if len(parts) > 2 else "Материалы"
+        category = a.category or (parts[-2] if len(parts) > 2 else "Материалы")
         old = db.execute("SELECT id FROM materials WHERE sha=?", (sha,)).fetchone()
         doc = old[0] if old else "local-" + uuid.uuid4().hex
         labels = db.execute("SELECT path FROM links WHERE semester=?", (sem,))
@@ -294,3 +300,51 @@ def local_rows(db, sem):
             local=lambda p=p: content(p),
             proposal=row["proposal"],
         )
+
+
+def audit(db):
+    """Report links by path, including stale revisions masked by an intact duplicate."""
+    from collections import defaultdict
+    paths, names, subjects = (defaultdict(set) for _ in range(3))
+    rows = db.execute("""SELECT path,doc,subject,sha FROM links JOIN materials ON materials.id=doc
+                         WHERE semester=? ORDER BY path,doc""", (active(db),))
+    for raw, doc, subject, sha in rows:
+        path = Path(raw)
+        paths[doc].add(path)
+        names[path.name.casefold()].add(doc)
+        subjects[doc].add(subject)
+        try:
+            if any(linked(p) for p in (*reversed(path.parents),path)) or not path.is_file():
+                raise ValueError
+            if digest(path) != sha:
+                print('Изменён',path.name,doc,'· проверьте новую редакцию')
+        except (OSError,ValueError):
+            print('Недоступен',path.name,doc)
+    for doc, files in paths.items():
+        if len(files)>1:
+            print('Дубликат',doc,len(files),'копий')
+        if len(subjects[doc])>1 or 'На разбор' in subjects[doc]:
+            print('Проверьте предмет',doc,', '.join(sorted(subjects[doc])))
+    for name,ids in names.items():
+        if len(ids)>1:
+            print('Редакции или одноимённые документы',name,*sorted(ids))
+    print('Уникальных материалов',len(paths))
+
+
+def zip_text(path):
+    """Read bounded plain text inside an archive in memory. Never unpack files."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            items = archive.infolist()
+            if len(items)>500 or sum(i.file_size for i in items)>16_000_000:
+                raise ValueError('Лимит ZIP')
+            for info in items:
+                name = PureWindowsPath(info.filename)
+                if (name.drive or name.root or '..' in name.parts or ':' in info.filename
+                        or stat.S_ISLNK(info.external_attr >> 16) or info.flag_bits & 1):
+                    raise ValueError('Недопустимый элемент ZIP')
+            for info in items:
+                if not info.is_dir() and info.filename.lower().endswith('.txt'):
+                    yield None, info.filename+' '+archive.read(info).decode('utf-8-sig')
+    except (zipfile.BadZipFile,RuntimeError) as error:
+        raise ValueError('Ошибка чтения ZIP') from error

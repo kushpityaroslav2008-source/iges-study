@@ -1,4 +1,4 @@
-"""IGES Study 0.5.0. Offline library, variants and homework."""
+"""IGES Study 1.0.0. Offline library, variants and homework."""
 
 import argparse
 import re
@@ -57,14 +57,22 @@ def parse(args):
     import review
 
     review.parser(commands)
+    import solve_context, student, lab
+    solve_context.configure(commands.add_parser('solve-context'))
+    student.parser(commands, sorted({r['subject'] for r in ROWS}))
+    lab.parser(commands)
+    check = commands.add_parser('check')
+    check.add_argument('mode', choices=['flight','spring','dilution','map','molarity'])
+    check.add_argument('values', nargs='+')
     imp = commands.add_parser("import")
-    imp.add_argument("action", choices=["folder", "telegram", "undo", "assign", "list"])
+    imp.add_argument("action", choices=["folder", "telegram", "undo", "assign", "list", "audit"])
     imp.add_argument("path", type=Path, nargs="?")
     imp.add_argument("--subject")
+    imp.add_argument("--category")
     imp.add_argument("--doc")
     imp.add_argument("--batch")
     imp.add_argument("--apply", action="store_true")
-    commands.add_parser("doctor")
+    commands.add_parser("doctor").add_argument("--deep", action="store_true")
     semester = commands.add_parser("semester")
     semester.add_argument("action", choices=["list", "add", "use"])
     semester.add_argument("name", nargs="?")
@@ -123,7 +131,24 @@ def parse(args):
         if cmd is update:
             dates.add_argument("--clear-due", action="store_true")
         dates.add_argument("--due", type=lambda x: date.fromisoformat(x).isoformat())
+    planner = commands.add_parser("plan")
+    planner.add_argument("--days", type=positive, default=7)
+    planner.add_argument("--limit", type=positive, default=10)
+    planner.add_argument("--subject")
+    commands.add_parser("resume")
+    for action in ("part","tick","history"):
+        sub = h.add_parser(action)
+        sub.add_argument("id", type=positive)
+        if action == "part":
+            sub.add_argument("title")
+        if action == "tick":
+            sub.add_argument("number",type=positive)
+            sub.add_argument("--reopen", action="store_true")
+    for cmd in (add,update):
+        cmd.add_argument("--priority",type=int,choices=(1,2,3))
     if not args or args[0] not in {
+        "plan", "resume",
+        "profile", "lab", "check", "solve-context",
         "review",
         "import",
         "index",
@@ -139,6 +164,8 @@ def parse(args):
         "-h",
     }:
         args = ["search", *args]
+    if args[0] == "lab":
+        args = [v.replace(",", ".") if re.fullmatch(r"-\d+,\d+", v) else v for v in args]
     return p.parse_args(args)
 
 
@@ -306,6 +333,32 @@ def execute(args):
         return
     if a.command == "backup" and a.action == "restore":
         profile_db.admin(None, a)
+    elif a.command == "plan":
+        if a.days > 365:
+            raise ValueError("Период до 365 дней")
+        with closing(profile_db.database(DB)) as db:
+            journal.plan(db,a)
+    elif a.command == "resume":
+        import review
+        with closing(profile_db.database(DB)) as db:
+            if db.execute("SELECT 1 FROM queue WHERE semester=?",(profile_db.active(db),)).fetchone():
+                review.run(db,parse(["review","start"]), DATA, BY_ID)
+            else:
+                journal.plan(db,parse(["plan","--limit","3"]))
+                review.summary(db)
+    elif a.command == "profile":
+        import student
+        with closing(profile_db.database(DB)) as db, db:
+            student.run(db, a)
+    elif a.command == "lab":
+        import lab
+        lab.run(a)
+    elif a.command == "check":
+        import checks
+        checks.verify(a)
+    elif a.command == "solve-context":
+        import solve_context
+        solve_context.run(a)
     elif a.command == "review":
         import review
 
@@ -315,7 +368,9 @@ def execute(args):
         import intake
 
         with closing(profile_db.database(DB)) as db, db:
-            if a.action == "list":
+            if a.action == "audit":
+                intake.audit(db)
+            elif a.action == "list":
                 sem = profile_db.active(db)
                 present = {r["id"] for r in intake.local_rows(db, sem)}
                 for r in db.execute("SELECT * FROM links WHERE semester=?", (sem,)):
@@ -363,6 +418,25 @@ def execute(args):
                 (MODELS / (lang + ".traineddata")).is_file() for lang in ("rus", "eng")
             ),
         )
+        if a.deep:
+            if DB.is_file():
+                with closing(profile_db.sqlite3.connect(DB.resolve().as_uri()+'?mode=ro', uri=True)) as db:
+                    profile_db.check(db)
+                    version = db.execute("pragma user_version").fetchone()[0]
+                    profile_db.validate(db,version)
+                    print("Схема",version,"· целостность проверена")
+            else:
+                print("Журнал ещё не создан")
+            for name in ("index.sqlite3","ocr.sqlite3"):
+                cache = DB.parent/name
+                if cache.is_file():
+                    with closing(profile_db.sqlite3.connect(cache.resolve().as_uri()+'?mode=ro', uri=True)) as db:
+                        profile_db.check(db)
+                        print(name,"· целостность проверена")
+            missing = [row[k] for row in ROWS for k in ("file","index","fallback") if k in row
+                       and not (DATA/row[k]).is_file()]
+            if missing:
+                raise ValueError("Отсутствуют материалы: "+", ".join(missing))
     elif a.command == "search":
         search(a)
     elif a.command == "find":
@@ -376,7 +450,7 @@ def execute(args):
     elif a.command == "variant":
         variant(a)
     elif a.command == "ocr":
-        for n, text in read(a.path, True, a.page):
+        for n, text in read(a.path, True, a.page, DB.parent):
             print(f"--- {n} ---\n{text}")
     else:
         with closing(profile_db.database(DB)) as db, db:
@@ -402,10 +476,12 @@ def execute(args):
 
 
 if __name__ == "__main__":
+    sys.modules["study"] = sys.modules[__name__]
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         main(sys.argv[1:])
     except (
+        OverflowError,
         OSError,
         ValueError,
         RuntimeError,
